@@ -1,0 +1,137 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>⚡ Team Heartless — Multi Plan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;overflow:hidden;height:100vh;display:flex;align-items:center;justify-content:center;color:#00ffea;font-family:Arial}
+#stars{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;background:black}
+.container{width:440px;background:rgba(0,0,0,0.55);border-radius:12px;padding:20px;z-index:1;position:relative;box-shadow:0 0 25px rgba(0,255,234,0.2)}
+h2{margin-bottom:15px}
+input, select{width:100%;padding:12px 14px;margin-bottom:12px;border-radius:8px;
+border:1px solid rgba(0,255,234,0.4);background:rgba(0,0,0,0.7);color:#00ffea;
+font-size:15px;outline:none;box-shadow:0 0 10px rgba(0,255,234,0.2) inset;transition:0.3s}
+input:focus, select:focus{border-color:#00ffea;box-shadow:0 0 15px #00ffea inset,0 0 8px #00ffea}
+button{background:linear-gradient(90deg,#ff00d4,#00ffea);padding:12px;color:#000;font-weight:bold;width:100%;border:none;cursor:pointer;border-radius:8px}
+button:hover{opacity:0.9}
+.result{margin-top:12px;background:rgba(0,0,0,0.3);padding:12px;border-radius:8px}
+.plan-box{margin-top:10px;padding:10px;border-radius:8px;background:rgba(0,255,234,0.12);color:#00ffd9;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<!-- 🎶 Background relaxing music -->
+<audio id="bgMusic" loop>
+  <source src="https://www.bensound.com/bensound-music/bensound-slowmotion.mp3" type="audio/mpeg">
+</audio>
+
+<!-- 🔊 Click sound -->
+<audio id="clickSound" src="https://www.soundjay.com/buttons/sounds/button-16.mp3" preload="auto"></audio>
+
+<div class="container">
+  <h2>⚡ Team Heartless — Multi Plan</h2>
+
+  <!-- Plan selector -->
+  <select id="planType">
+    <option value="">👉 Please choose your plan</option>
+    <option value="2">2X Plan</option>
+    <option value="3" selected>3X Plan</option>
+  </select>
+
+  <input id="amount" type="number" placeholder="Enter your amount (e.g. 11000)">
+  <button onclick="startMusic();playClick();calculatePlan()">Generate Plan</button>
+  <div id="result" class="result"></div>
+</div>
+
+<script>
+// ⭐ Stars background
+const canvas=document.getElementById('stars'),ctx=canvas.getContext('2d');
+canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+let stars=[];for(let i=0;i<200;i++){stars.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,r:Math.random()*1.5,dx:(Math.random()-0.5)*0.5,dy:(Math.random()-0.5)*0.5});}
+function drawStars(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="white";
+  for(let s of stars){ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,2*Math.PI);ctx.fill();
+    s.x+=s.dx;s.y+=s.dy;
+    if(s.x<0||s.x>canvas.width) s.dx*=-1;
+    if(s.y<0||s.y>canvas.height) s.dy*=-1;}
+}
+setInterval(drawStars,30);
+
+// ✅ Background music
+function startMusic(){
+  let music=document.getElementById("bgMusic");
+  if(music.paused){ music.play().catch(()=>{}); }
+}
+
+// ✅ Auto pause/resume music when tab not active
+document.addEventListener("visibilitychange", function() {
+  let music=document.getElementById("bgMusic");
+  if (document.hidden) {
+    music.pause();
+  } else {
+    if (music.src && music.paused) {
+      music.play().catch(()=>{});
+    }
+  }
+});
+
+// ✅ Click sound
+function playClick(){
+  const cs = document.getElementById("clickSound");
+  cs.currentTime = 0;
+  cs.play().catch(()=>{});
+}
+
+// ✅ Calculator
+function calculatePlan(){
+  let total=parseFloat(document.getElementById("amount").value);
+  let plan=document.getElementById("planType").value;
+  
+  if(!plan){
+    document.getElementById("result").innerHTML="<div class='plan-box'>⚠️ Please choose a plan first.</div>";
+    speak("Kripya pehle apna plan select kijiye.");
+    return;
+  }
+
+  let multiplier=parseInt(plan);
+  if(isNaN(total)||total<=0){
+    document.getElementById("result").innerHTML="<div class='plan-box'>❌ Invalid amount entered.</div>";
+    speak("Galat amount hai, kripya sahi number enter karein.");
+    return;
+  }
+
+  let n=7,ratioSum=(Math.pow(multiplier,n)-1)/(multiplier-1||1);
+  let minRequired = ratioSum;
+  let start=Math.floor(total/ratioSum);if(start<1)start=1;
+  let steps=[],cur=start;for(let i=0;i<n;i++){steps.push(cur);cur*=multiplier;}
+  let planTotal=steps.reduce((a,b)=>a+b,0);
+
+  let html="<h3>Total Entered: Rs "+total.toLocaleString()+"</h3><ul>";
+  steps.forEach((s,i)=>{html+="<li>Step "+(i+1)+": Rs "+s.toLocaleString()+"</li>";});
+  html+="</ul><div class='plan-box'>Your "+multiplier+"X plan requires Rs "+planTotal.toLocaleString()+"</div>";
+  document.getElementById("result").innerHTML=html;
+
+  if(total < minRequired){
+    speak("Minimum aapko "+minRequired.toLocaleString()+" rupees enter karne padenge tabhi aap "+multiplier+"X plan follow kar sakte hain.");
+  } else {
+    speak("Aapko "+multiplier+"X plan ke liye "+planTotal.toLocaleString()+" rupees required hain.");
+  }
+}
+
+// 🔊 Voice
+function speak(text){
+  let msg=new SpeechSynthesisUtterance(text);
+  msg.lang="hi-IN"; 
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(msg);
+}
+
+// Resize stars
+window.addEventListener('resize', ()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight;});
+</script>
+</body>
+</html>
